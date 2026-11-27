@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Meridian POS (Dev)
+GenericName=Point of Sale
+Comment=Meridian POS development window (Tauri dev server)
+Exec=@PROJECT_DIR@/scripts/launch-dev.sh
+TryExec=@PROJECT_DIR@/scripts/launch-dev.sh
+Path=@PROJECT_DIR@
+Icon=com.meridian.pos
+Terminal=false
+Categories=Development;
+StartupNotify=true
+StartupWMClass=com.meridian.pos

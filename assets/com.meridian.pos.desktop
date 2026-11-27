@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Meridian POS
+GenericName=Point of Sale
+Comment=Fast, focused desktop point of sale with live terminal telemetry
+Exec=@PROJECT_DIR@/src-tauri/target/release/meridian-pos
+Icon=com.meridian.pos
+Terminal=false
+Categories=Office;Finance;
+StartupNotify=true
+StartupWMClass=com.meridian.pos
