@@ -3,7 +3,7 @@ import { Banknote, CreditCard, Printer, QrCode, ReceiptText } from 'lucide-react
 import { DataTable, type DataTableAction, type DataTableColumn } from '@/components/data-table'
 import { ReceiptPrinterPanel } from '@/components/receipt-printer'
 import { NumberRoll } from '@/components/number-roll'
-import { toast } from '@/components/toast-stack'
+import { sileo } from 'sileo'
 import { currency, shortTime } from '@/lib/format'
 import type { Order, Tender } from '@/lib/types'
 
@@ -176,7 +176,7 @@ export function OrdersView({ orders, onStatusChange }: OrdersViewProps) {
       run: (chosen) => {
         const ids = chosen.map((row) => row.id)
         onStatusChange(ids, 'Refunded')
-        toast(`${ids.length} ticket${ids.length === 1 ? '' : 's'} refunded`, { type: 'success' })
+        sileo.success({ title: `${ids.length} ticket${ids.length === 1 ? '' : 's'} refunded` })
       },
     },
     {

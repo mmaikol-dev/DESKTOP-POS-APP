@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ExternalLink, Cpu, Database, HardDrive, MemoryStick, RefreshCw, RotateCcw, ShieldCheck, Store } from 'lucide-react'
-import { toast } from '@/components/toast-stack'
+import { sileo } from 'sileo'
 import { bytes, uptime } from '@/lib/format'
 import type { ProcessInfo, TerminalInfo } from '@/lib/types'
 
@@ -203,7 +203,7 @@ export function SettingsView({
                 type="button"
                 onClick={() => {
                   onRefresh()
-                  toast('Telemetry refreshed', { type: 'success', duration: 1800 })
+                  sileo.success({ title: 'Telemetry refreshed', duration: 1800 })
                 }}
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-[11px] font-semibold hover:bg-muted"
               >
@@ -284,7 +284,7 @@ export function SettingsView({
               type="button"
               onClick={() => {
                 onReset()
-                toast('Demo data restored', { type: 'success' })
+                sileo.success({ title: 'Demo data restored' })
               }}
               className="inline-flex h-9 items-center gap-2 rounded-xl border border-border px-3 text-[12px] font-semibold hover:bg-muted"
             >

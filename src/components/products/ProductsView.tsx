@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Download, Package, Plus, X } from 'lucide-react'
 import { DataTable, type DataTableAction, type DataTableColumn } from '@/components/data-table'
 import { NumberRoll } from '@/components/number-roll'
-import { toast } from '@/components/toast-stack'
+import { sileo } from 'sileo'
 import { currency } from '@/lib/format'
 import type { Category, Product } from '@/lib/types'
 
@@ -133,7 +133,10 @@ export function ProductsView({ products, onAdd, onUpdate, onDelete }: ProductsVi
     onAdd(product)
     setAdding(false)
     setForm({ name: '', sku: '', category: 'Coffee', price: '5.00', stock: '25' })
-    toast(`${product.name} added`, { type: 'success', description: `Saved locally · ${currency(product.price)} · ${product.category}` })
+    sileo.success({
+      title: `${product.name} added`,
+      description: `Saved locally · ${currency(product.price)} · ${product.category}`,
+    })
   }
 
   return (

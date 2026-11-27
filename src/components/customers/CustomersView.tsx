@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Mail, Phone, Plus, Search, Sparkles, UserRoundPlus, X } from 'lucide-react'
-import { toast } from '@/components/toast-stack'
+import { sileo } from 'sileo'
 import { currency, number } from '@/lib/format'
 import type { Customer } from '@/lib/types'
 
@@ -48,7 +48,7 @@ export function CustomersView({ customers, onAdd }: CustomersViewProps) {
     setName('')
     setEmail('')
     setAdding(false)
-    toast(`${customer.name} added to customers`, { type: 'success' })
+    sileo.success({ title: `${customer.name} added to customers` })
   }
 
   return (

@@ -26,7 +26,7 @@ import { OrdersView } from '@/components/orders/OrdersView'
 import { ProductsView } from '@/components/products/ProductsView'
 import { RegisterView } from '@/components/register/RegisterView'
 import { SettingsView } from '@/components/settings/SettingsView'
-import { toast, Toaster } from '@/components/toast-stack'
+import { sileo, Toaster } from 'sileo'
 import { useProcesses, useTelemetry } from '@/hooks/useTelemetry'
 import { databaseLocation, demoSession, loadSession, saveSession } from '@/lib/persistence'
 import { isTauriApp, openLink } from '@/lib/tauri'
@@ -70,8 +70,8 @@ export default function App() {
     const timer = window.setTimeout(() => {
       void saveSession({ products, customers: customerList, orders: orderList }).catch((error: unknown) => {
         console.error('Could not save the Meridian session', error)
-        toast('Could not save changes', {
-          type: 'error',
+        sileo.error({
+          title: 'Could not save changes',
           description: 'Local persistence is unavailable in this session.',
         })
       })
@@ -106,8 +106,8 @@ export default function App() {
     try {
       await openLink(url)
     } catch (error) {
-      toast('Could not open the browser', {
-        type: 'error',
+      sileo.error({
+        title: 'Could not open the browser',
         description: error instanceof Error ? error.message : 'Unknown error',
       })
     }
@@ -137,7 +137,7 @@ export default function App() {
         shortcut: ['N'],
         onSelect: () => {
           setView('register')
-          toast('Fresh ticket ready', { type: 'info', duration: 1600 })
+          sileo.info({ title: 'Fresh ticket ready', duration: 1600 })
         },
       },
       {
@@ -147,7 +147,7 @@ export default function App() {
         icon: <Zap size={14} />,
         onSelect: async () => {
           await telemetry.refresh()
-          toast('Terminal telemetry refreshed', { type: 'success', duration: 1800 })
+          sileo.success({ title: 'Terminal telemetry refreshed', duration: 1800 })
         },
       },
       {
@@ -252,7 +252,12 @@ export default function App() {
         />
       </div>
 
-      <Toaster position="bottom-right" visible={3} hotkey="" />
+      <Toaster
+        position="bottom-right"
+        offset={20}
+        theme={dark ? 'dark' : 'light'}
+        options={{ roundness: 16 }}
+      />
     </div>
   )
 }

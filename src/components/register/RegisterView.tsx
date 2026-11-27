@@ -17,7 +17,7 @@ import { Combobox, type ComboboxOption } from '@/components/combobox'
 import { PayButton } from '@/components/pay-button'
 import { ReceiptPrinterPanel } from '@/components/receipt-printer'
 import { ProductCard } from '@/components/register/ProductCard'
-import { toast } from '@/components/toast-stack'
+import { sileo } from 'sileo'
 import { bytes, currency, uptime } from '@/lib/format'
 import type { CartLine, Category, Customer, Order, Product, Tender, TerminalInfo } from '@/lib/types'
 
@@ -129,8 +129,8 @@ export function RegisterView({
     const existing = cart.find((line) => line.productId === product.id)
     const currentQty = existing?.quantity ?? 0
     if (currentQty >= product.stock) {
-      toast(`${product.name} is at its last ${product.stock}`, {
-        type: 'warning',
+      sileo.warning({
+        title: `${product.name} is at its last ${product.stock}`,
         description: 'Check stock before adding another.',
         duration: 2600,
       })
@@ -196,8 +196,8 @@ export function RegisterView({
     setCart([])
     setDiscount(0)
     setCustomer(null)
-    toast(`${nextCode} · sale complete`, {
-      type: 'success',
+    sileo.success({
+      title: `${nextCode} · sale complete`,
       description: `${currency(total)} · ${tender === 'card' ? 'Visa •• 4242' : tender === 'cash' ? 'Cash' : 'Wallet'} · ${itemCount} items`,
       duration: 4200,
     })

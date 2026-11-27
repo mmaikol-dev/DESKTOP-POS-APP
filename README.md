@@ -28,6 +28,10 @@ The native app stores its session in `meridian.sqlite` under Tauri's `app_data_d
 
 Completed sales feed a thermal-style receipt adapted from the [dqnamo Receipt Printer lab](https://www.dqnamo.com/lab/receipt-printer). The inline panel moves through `processing → printing → complete`, shows the printed paper with line items, totals, tender and order code in the register's right column, and offers a fresh ticket when the paper finishes feeding. Settings → **Auto-print receipts** controls whether the receipt panel opens after a sale; any completed ticket can be reprinted inside its detail panel in Orders.
 
+## Notifications
+
+All success, error, warning and info notifications use [sileo](https://sileo.aaryan.design/docs), rendered once from the app root with a bottom-right `Toaster` that follows the current theme. Fire them with `sileo.success()`, `sileo.error()`, `sileo.warning()` or `sileo.info()` from any view.
+
 ## GNOME desktop integration
 
 Install the branded launcher and hicolor icons into `$XDG_DATA_HOME` (`~/.local/share` by default):
