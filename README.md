@@ -30,7 +30,7 @@ Completed sales feed a thermal-style receipt adapted from the [dqnamo Receipt Pr
 
 ## Notifications
 
-All success, error, warning and info notifications use [sileo](https://sileo.aaryan.design/docs), rendered once from the app root with a bottom-right `Toaster` that follows the current theme. Fire them with `sileo.success()`, `sileo.error()`, `sileo.warning()` or `sileo.info()` from any view.
+All success, error, warning and info notifications use [sileo](https://sileo.aaryan.design/docs), rendered once from the app root with a top-center `Toaster` that follows the current theme. Fire them with `sileo.success()`, `sileo.error()`, `sileo.warning()` or `sileo.info()` from any view.
 
 ## GNOME desktop integration
 
@@ -40,7 +40,7 @@ Install the branded launcher and hicolor icons into `$XDG_DATA_HOME` (`~/.local/
 ./scripts/install-desktop-entry.sh
 ```
 
-This installs two `.desktop` entries — **Meridian POS** (release binary) and **Meridian POS (Dev)** (`scripts/launch-dev.sh`) — plus the lime-on-ink logo at 32/64/128/256px and as an SVG. Both entries use the app ID `com.meridian.pos`, so GNOME can match the running Tauri window to its dock icon.
+This installs two `.desktop` entries — **Meridian POS** (release binary) and **Meridian POS (Dev)** (`scripts/launch-dev.sh`) — plus the lime-on-ink logo at 32/64/128/256px and as an SVG. Both entries use the app ID `com.meridian.pos`, and the Linux binary sets its GTK program name to that same ID so GNOME matches the window class to the branded dock icon.
 
 ## Layout
 

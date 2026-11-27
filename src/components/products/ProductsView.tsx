@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Download, Package, Plus, X } from 'lucide-react'
+import { Download, Minus, Package, Plus, X } from 'lucide-react'
 import { DataTable, type DataTableAction, type DataTableColumn } from '@/components/data-table'
 import { NumberRoll } from '@/components/number-roll'
 import { sileo } from 'sileo'
@@ -95,6 +95,67 @@ function exportCsv(rows: Product[]) {
   URL.revokeObjectURL(url)
 }
 
+function StockEditor({ product, onUpdate }: { product: Product; onUpdate: (id: string, patch: Partial<Product>) => void }) {
+  const [draft, setDraft] = useState(String(product.stock))
+
+  const commit = () => {
+    const next = Math.max(0, Math.floor(Number(draft) || 0))
+    if (next === product.stock) return
+    onUpdate(product.id, { stock: next })
+    setDraft(String(next))
+    sileo.success({
+      title: `${product.name} stock updated`,
+      description: `${product.stock} → ${next} units`,
+      duration: 1800,
+    })
+  }
+
+  const step = (delta: number) => setDraft((value) => String(Math.max(0, (Number(value) || 0) + delta)))
+
+  return (
+    <div className="col-span-2 border-t border-border/60 pt-3 md:col-span-4">
+      <div className="eyebrow">Adjust stock</div>
+      <div className="mt-2 flex items-center gap-1.5">
+        <button
+          type="button"
+          aria-label={`Decrease ${product.name} stock`}
+          onClick={() => step(-1)}
+          className="grid size-7 place-items-center rounded-lg border border-border bg-background text-muted-foreground transition-colors hover:text-foreground hover:bg-muted"
+        >
+          <Minus size={13} />
+        </button>
+        <input
+          type="number"
+          min={0}
+          value={draft}
+          aria-label={`Stock for ${product.name}`}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') commit()
+            if (event.key === 'Escape') setDraft(String(product.stock))
+          }}
+          className="h-7 w-20 rounded-lg border border-input bg-background px-2 text-center text-[12px] font-semibold outline-none focus:border-primary/50 focus:ring-2 focus:ring-ring/20"
+        />
+        <button
+          type="button"
+          aria-label={`Increase ${product.name} stock`}
+          onClick={() => step(1)}
+          className="grid size-7 place-items-center rounded-lg border border-border bg-background text-muted-foreground transition-colors hover:text-foreground hover:bg-muted"
+        >
+          <Plus size={13} />
+        </button>
+        <button
+          type="button"
+          onClick={commit}
+          className="ml-1 h-7 rounded-lg bg-primary px-3 text-[11px] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+        >
+          Save stock
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export function ProductsView({ products, onAdd, onUpdate, onDelete }: ProductsViewProps) {
   const [adding, setAdding] = useState(false)
   const [form, setForm] = useState({ name: '', sku: '', category: 'Coffee' as Category, price: '5.00', stock: '25' })
@@ -146,7 +207,7 @@ export function ProductsView({ products, onAdd, onUpdate, onDelete }: ProductsVi
           <div>
             <div className="eyebrow">Catalog · {products.length} products</div>
             <p className="mt-1 text-[12px] text-muted-foreground">
-              Sort, search and edit stock in place. Changes save to the local database.
+              Sort, search and adjust stock. Double-click a stock cell, or open a row to use the stepper. Changes save to the local database.
             </p>
           </div>
           <div className="flex gap-2">
@@ -178,7 +239,15 @@ export function ProductsView({ products, onAdd, onUpdate, onDelete }: ProductsVi
           pageSize={25}
           label="Product catalog"
           onEdit={(row, key, value) => {
-            if (key === 'stock') onUpdate(row.id, { stock: Math.max(0, Number(value) || 0) })
+            if (key !== 'stock') return
+            const next = Math.max(0, Math.floor(Number(value) || 0))
+            if (next === row.stock) return
+            onUpdate(row.id, { stock: next })
+            sileo.success({
+              title: `${row.name} stock updated`,
+              description: `${row.stock} → ${next} units`,
+              duration: 1800,
+            })
           }}
           renderDetail={(row) => (
             <div className="grid grid-cols-2 gap-4 rounded-xl bg-muted/50 p-4 text-[12px] md:grid-cols-4">
@@ -186,6 +255,7 @@ export function ProductsView({ products, onAdd, onUpdate, onDelete }: ProductsVi
               <div><div className="eyebrow">Category</div><div className="mt-1">{row.category}</div></div>
               <div><div className="eyebrow">Unit</div><div className="mt-1">{row.unit}</div></div>
               <div><div className="eyebrow">Price</div><div className="mt-1 num">{currency(row.price)}</div></div>
+              <StockEditor key={`${row.id}-${row.stock}`} product={row} onUpdate={onUpdate} />
             </div>
           )}
         />

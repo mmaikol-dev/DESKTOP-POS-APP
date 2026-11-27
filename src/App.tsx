@@ -253,7 +253,7 @@ export default function App() {
       </div>
 
       <Toaster
-        position="bottom-right"
+        position="top-center"
         offset={20}
         theme={dark ? 'dark' : 'light'}
         options={{ roundness: 16 }}
