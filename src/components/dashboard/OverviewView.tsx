@@ -11,7 +11,7 @@ import {
   paymentMix,
   salesDays,
 } from '@/lib/data'
-import { currency, shortTime } from '@/lib/format'
+import { currency, currencyFormat, shortTime } from '@/lib/format'
 import type { ViewId } from '@/lib/types'
 
 interface OverviewViewProps {
@@ -59,7 +59,7 @@ export function OverviewView({ onViewChange }: OverviewViewProps) {
                   Net sales today
                 </div>
                 <div className="num mt-2 text-[42px] font-bold leading-none tracking-[-0.05em]">
-                  <NumberRoll value={today.value * 8.7} format={{ style: 'currency', currency: 'USD' }} from={0} />
+                  <NumberRoll value={today.value * 8.7} format={currencyFormat()} from={0} />
                 </div>
                 <div className="mt-3 flex items-center gap-2 text-[12px]">
                   <span className="inline-flex items-center gap-1 rounded-full bg-[#C8F169]/15 px-2 py-1 font-semibold text-[#C8F169]">
@@ -100,7 +100,7 @@ export function OverviewView({ onViewChange }: OverviewViewProps) {
             <StatCard
               label="Avg. basket"
               value={8.7}
-              format={{ style: 'currency', currency: 'USD', minimumFractionDigits: 2 }}
+              format={currencyFormat(2)}
               icon={CircleDollarSign}
               note="Steady across all channels"
             />
@@ -136,7 +136,7 @@ export function OverviewView({ onViewChange }: OverviewViewProps) {
             title="How guests pay"
             description="Share of sales by tender this month"
             centerLabel="Total sales"
-            format={{ style: 'currency', currency: 'USD', maximumFractionDigits: 0 }}
+            format={currencyFormat(0)}
           />
         </div>
 

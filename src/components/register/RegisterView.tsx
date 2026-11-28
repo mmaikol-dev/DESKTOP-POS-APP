@@ -10,16 +10,18 @@ import {
   QrCode,
   Search,
   ShoppingCart,
+  Smartphone,
   Sparkles,
   X,
 } from 'lucide-react'
 import { Combobox, type ComboboxOption } from '@/components/combobox'
 import { PayButton } from '@/components/pay-button'
 import { ReceiptPrinterPanel } from '@/components/receipt-printer'
+import { MpesaPromptPanel, type MpesaRequest } from '@/components/register/MpesaPromptPanel'
 import { ProductCard } from '@/components/register/ProductCard'
 import { sileo } from 'sileo'
 import { bytes, currency, uptime } from '@/lib/format'
-import type { CartLine, Category, Customer, Order, Product, Tender, TerminalInfo } from '@/lib/types'
+import type { CartLine, Category, Customer, MpesaCredentials, Order, Product, Tender, TerminalInfo } from '@/lib/types'
 
 const TAX_RATE = 0.0825
 const CATEGORIES: ('All' | Category)[] = ['All', 'Coffee', 'Bakery', 'Cold bar', 'Kitchen', 'Retail']
@@ -28,6 +30,7 @@ const tenders: { id: Tender; label: string; icon: typeof CreditCard }[] = [
   { id: 'card', label: 'Card', icon: CreditCard },
   { id: 'cash', label: 'Cash', icon: Banknote },
   { id: 'wallet', label: 'Wallet', icon: QrCode },
+  { id: 'mpesa', label: 'M-Pesa', icon: Smartphone },
 ]
 
 interface RegisterViewProps {
@@ -37,6 +40,7 @@ interface RegisterViewProps {
   telemetry: TerminalInfo
   source: 'live' | 'demo'
   autoPrint: boolean
+  mpesaCredentials: MpesaCredentials | null
   onComplete: (order: Order, lines: CartLine[]) => void
 }
 
@@ -47,6 +51,7 @@ export function RegisterView({
   telemetry,
   source,
   autoPrint,
+  mpesaCredentials,
   onComplete,
 }: RegisterViewProps) {
   const [query, setQuery] = useState('')
@@ -54,10 +59,13 @@ export function RegisterView({
   const [cart, setCart] = useState<CartLine[]>([])
   const [customer, setCustomer] = useState<ComboboxOption | null>(null)
   const [tender, setTender] = useState<Tender>('card')
+  const [cashReceived, setCashReceived] = useState('')
   const [discount, setDiscount] = useState(0)
   const [payKey, setPayKey] = useState(0)
   const [receiptAmount, setReceiptAmount] = useState(0)
   const [receiptOrder, setReceiptOrder] = useState<Order | null>(null)
+  const [mpesaRequest, setMpesaRequest] = useState<MpesaRequest | null>(null)
+  const mpesaPhoneRef = useRef('')
   const searchRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -112,6 +120,9 @@ export function RegisterView({
   const tax = (subtotal - discountAmount) * TAX_RATE
   const total = subtotal - discountAmount + tax
   const itemCount = cart.reduce((sum, line) => sum + line.quantity, 0)
+  const cashAmount = Number(cashReceived) || 0
+  const changeDue = Math.max(0, cashAmount - total)
+  const cashShort = Math.max(0, total - cashAmount)
 
   const customerOptions: ComboboxOption[] = customers.map((item) => ({
     value: item.id,
@@ -162,7 +173,20 @@ export function RegisterView({
       ? { brand: 'Visa', last4: '4242' }
       : tender === 'wallet'
         ? { brand: 'Wallet', last4: '7781' }
-        : { brand: 'Cash drawer' }
+        : tender === 'mpesa'
+          ? { brand: 'M-Pesa' }
+          : { brand: 'Cash drawer' }
+
+  const openMpesaPrompt = () => {
+    if (!cart.length) return
+    const matchedCustomer = customers.find((item) => item.id === customer?.value)
+    mpesaPhoneRef.current = ''
+    setMpesaRequest({
+      amount: total,
+      customer: customer?.label ?? 'Walk-in',
+      phone: matchedCustomer?.phone ?? '',
+    })
+  }
 
   const completeSale = async () => {
     await new Promise((resolve) => window.setTimeout(resolve, 900))
@@ -180,6 +204,7 @@ export function RegisterView({
       tax,
       total,
       tender,
+      ...(tender === 'cash' ? { cashTendered: cashAmount, changeDue } : {}),
       status: 'Completed',
       createdAt: new Date().toISOString(),
       cashier: 'Alex Morgan',
@@ -195,10 +220,11 @@ export function RegisterView({
     }
     setCart([])
     setDiscount(0)
+    setCashReceived('')
     setCustomer(null)
     sileo.success({
       title: `${nextCode} · sale complete`,
-      description: `${currency(total)} · ${tender === 'card' ? 'Visa •• 4242' : tender === 'cash' ? 'Cash' : 'Wallet'} · ${itemCount} items`,
+      description: `${currency(total)} · ${tender === 'card' ? 'Visa •• 4242' : tender === 'cash' ? `Cash · ${currency(cashAmount)}${changeDue > 0 ? ` · ${currency(changeDue)} change` : ''}` : tender === 'mpesa' ? `M-Pesa •• ${mpesaPhoneRef.current.slice(-4)}` : 'Wallet'} · ${itemCount} items`,
       duration: 4200,
     })
     window.setTimeout(() => {
@@ -284,7 +310,7 @@ export function RegisterView({
         </div>
       </section>
 
-      {/* Cart or the printed receipt */}
+      {/* Cart, the M-Pesa prompt, or the printed receipt */}
       {receiptOrder ? (
         <section className="surface flex w-[386px] shrink-0 flex-col overflow-hidden">
           <ReceiptPrinterPanel
@@ -292,6 +318,20 @@ export function RegisterView({
             order={receiptOrder}
             onClose={dismissReceipt}
             onNewSale={dismissReceipt}
+          />
+        </section>
+      ) : mpesaRequest ? (
+        <section className="surface flex w-[386px] shrink-0 flex-col overflow-hidden">
+          <MpesaPromptPanel
+            key={`${nextCode}-${mpesaRequest.amount}`}
+            request={mpesaRequest}
+            credentials={mpesaCredentials}
+            onCancel={() => setMpesaRequest(null)}
+            onConfirm={async (phone) => {
+              mpesaPhoneRef.current = phone
+              setMpesaRequest(null)
+              await completeSale()
+            }}
           />
         </section>
       ) : (
@@ -443,7 +483,7 @@ export function RegisterView({
             </span>
           </div>
 
-          <div className="mt-3 grid grid-cols-3 gap-1.5">
+          <div className="mt-3 grid grid-cols-4 gap-1.5">
             {tenders.map((item) => {
               const Icon = item.icon
               const active = tender === item.id
@@ -451,7 +491,10 @@ export function RegisterView({
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setTender(item.id)}
+                  onClick={() => {
+                    setTender(item.id)
+                    if (item.id === 'cash' && !cashReceived) setCashReceived(total ? total.toFixed(2) : '')
+                  }}
                   className={`flex items-center justify-center gap-1.5 rounded-lg border py-2 text-[11px] font-semibold transition-colors ${
                     active
                       ? 'border-primary/30 bg-primary/10 text-primary'
@@ -465,20 +508,82 @@ export function RegisterView({
             })}
           </div>
 
+          {tender === 'cash' && (
+            <div className="mt-3 rounded-xl border border-border bg-muted/30 p-2.5">
+              <div className="flex items-center justify-between">
+                <label htmlFor="cash-received" className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  Cash received
+                </label>
+                <div className="flex gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setCashReceived(total.toFixed(2))}
+                    className="rounded-md bg-background px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground hover:text-foreground"
+                  >
+                    Exact
+                  </button>
+                  {[5, 10, 20].map((amount) => (
+                    <button
+                      key={amount}
+                      type="button"
+                      onClick={() => setCashReceived((total + amount).toFixed(2))}
+                      className="rounded-md bg-background px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground hover:text-foreground"
+                    >
+                      +${amount}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="relative mt-1.5">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[13px] font-semibold text-muted-foreground">$</span>
+                <input
+                  id="cash-received"
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={cashReceived}
+                  onChange={(event) => setCashReceived(event.target.value)}
+                  placeholder={total ? total.toFixed(2) : '0.00'}
+                  className="h-9 w-full rounded-lg border border-input bg-background pl-7 pr-3 text-[14px] font-semibold outline-none transition-colors placeholder:text-muted-foreground/50 focus:border-primary/50 focus:ring-2 focus:ring-ring/20"
+                />
+              </div>
+              <div className={`mt-2 flex items-center justify-between text-[11px] font-semibold ${cashShort > 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                <span>{cashShort > 0 ? 'Still needed' : 'Change due'}</span>
+                <span className="num">{currency(cashShort > 0 ? cashShort : changeDue)}</span>
+              </div>
+            </div>
+          )}
+
           <div className="mt-3">
-            <PayButton
-              key={payKey}
-              amount={cart.length ? total : receiptAmount}
-              method={method}
-              onPay={completeSale}
-              disabled={!cart.length}
-              labels={{
-                pay: `Charge ${cart.length ? currency(total) : ''}`,
-                paid: 'Sale complete',
-                retry: 'Try again',
-                failed: 'Payment could not be completed',
-              }}
-            />
+            {tender === 'mpesa' ? (
+              <div>
+                <button
+                  type="button"
+                  onClick={openMpesaPrompt}
+                  disabled={!cart.length}
+                  className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-primary text-[14px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-default disabled:opacity-50"
+                >
+                  <Smartphone size={16} /> {cart.length ? `Prompt ${currency(total)}` : 'Prompt customer'}
+                </button>
+                <p className="mt-2 text-center text-[10px] text-muted-foreground">
+                  Sends an M-Pesa STK push to the customer’s phone.
+                </p>
+              </div>
+            ) : (
+              <PayButton
+                key={payKey}
+                amount={cart.length ? total : receiptAmount}
+                method={method}
+                onPay={completeSale}
+                disabled={!cart.length || (tender === 'cash' && cashShort > 0)}
+                labels={{
+                  pay: `Charge ${cart.length ? currency(total) : ''}`,
+                  paid: 'Sale complete',
+                  retry: 'Try again',
+                  failed: 'Payment could not be completed',
+                }}
+              />
+            )}
           </div>
         </div>
         </section>

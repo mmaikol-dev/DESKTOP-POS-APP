@@ -3,7 +3,7 @@ import { Download, Minus, Package, Plus, X } from 'lucide-react'
 import { DataTable, type DataTableAction, type DataTableColumn } from '@/components/data-table'
 import { NumberRoll } from '@/components/number-roll'
 import { sileo } from 'sileo'
-import { currency } from '@/lib/format'
+import { currency, currencyFormat } from '@/lib/format'
 import type { Category, Product } from '@/lib/types'
 
 interface ProductsViewProps {
@@ -46,7 +46,7 @@ const columns: DataTableColumn<Product>[] = [
     sortable: true,
     card: 'trailing',
     cell: (row) => (
-      <NumberRoll value={row.price} format={{ style: 'currency', currency: 'USD' }} className="font-medium" />
+      <NumberRoll value={row.price} format={currencyFormat()} className="font-medium" />
     ),
   },
   {

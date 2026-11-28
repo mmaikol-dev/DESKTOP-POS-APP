@@ -22,7 +22,19 @@ The release profile uses LTO, a single codegen unit, stripping and `panic = "abo
 
 ## Local database
 
-The native app stores its session in `meridian.sqlite` under Tauri's `app_data_dir` (typically `~/.local/share/com.meridian.pos/`). Products, customers and orders are written in a single transaction whenever the session changes, and the sample catalog is seeded on first launch. Settings shows the exact database path for the current machine. Browser preview mode uses `localStorage` instead of SQLite.
+The native app stores its session in `meridian.sqlite` under Tauri's `app_data_dir` (typically `~/.local/share/com.meridian.pos/`). Products, customers and orders are written in a single transaction whenever the session changes, and the sample catalog is seeded on first launch. New columns are added to older databases when they are opened, so upgrades keep the existing catalog and tickets. Settings shows the exact database path for the current machine. Browser preview mode uses `localStorage` instead of SQLite.
+
+## Display currency
+
+Settings → **Store profile → Currency** opens a searchable list of all 162 ISO 4217 currencies available in this build. The selection is saved beside the other local app settings and immediately reformats product prices, dashboard figures, receipt totals and cash change; zero-decimal currencies such as JPY correctly print without cents.
+
+## M-Pesa (Daraja)
+
+Settings → **M-Pesa · Daraja** stores the app credentials required by Safaricom's STK push: environment, consumer key, consumer secret, business shortcode, passkey and STK callback URL. All six fields are required; the Register M-Pesa tender refuses to send a prompt until they are saved. Credentials are kept in the same local database (or `localStorage` in preview mode) and never leave the terminal in this build.
+
+## Tender options
+
+Register supports Card, Cash, Wallet and M-Pesa. Cash lets the clerk enter the amount handed over and shows either **Change due** or **Still needed**; a short payment disables Charge. Cash received and change are printed on the receipt and survive a reprint from Orders. M-Pesa sends a customer prompt simulation (phone normalisation to `254…`, waiting state, confirmation) using the configured Daraja app identity.
 
 ## Receipt printer
 

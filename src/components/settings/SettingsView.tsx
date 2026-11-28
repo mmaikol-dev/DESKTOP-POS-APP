@@ -1,8 +1,10 @@
-import { useState } from 'react'
-import { ExternalLink, Cpu, Database, HardDrive, MemoryStick, RefreshCw, RotateCcw, ShieldCheck, Store } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { ExternalLink, Cpu, Database, Eye, EyeOff, HardDrive, MemoryStick, RefreshCw, RotateCcw, Save, ShieldCheck, Smartphone, Store } from 'lucide-react'
 import { sileo } from 'sileo'
-import { bytes, uptime } from '@/lib/format'
-import type { ProcessInfo, TerminalInfo } from '@/lib/types'
+import { Combobox, type ComboboxOption } from '@/components/combobox'
+import { CURRENCIES } from '@/lib/currency'
+import { bytes, currencySymbol, uptime } from '@/lib/format'
+import type { MpesaCredentials, ProcessInfo, TerminalInfo } from '@/lib/types'
 
 interface SettingsViewProps {
   info: TerminalInfo
@@ -11,12 +13,27 @@ interface SettingsViewProps {
   processSource: 'live' | 'demo'
   dbPath: string
   dark: boolean
+  currency: string
+  onCurrencyChange: (code: string) => Promise<void>
   autoPrint: boolean
   onAutoPrintChange: (value: boolean) => void
   onToggleTheme: () => void
   onRefresh: () => void
   onOpenDocs: () => void
   onReset: () => void
+  mpesaCredentials: MpesaCredentials | null
+  onSaveMpesa: (credentials: MpesaCredentials) => Promise<void>
+}
+
+const currencyOptions: ComboboxOption[] = CURRENCIES.map((item) => ({
+  value: item.code,
+  label: `${item.code} — ${item.name}`,
+  description: item.name,
+  keywords: [item.code],
+}))
+
+function currencyOption(code: string): ComboboxOption {
+  return currencyOptions.find((option) => option.value === code) ?? currencyOptions[0]
 }
 
 function Toggle({ checked, onChange, label, description }: {
@@ -65,6 +82,171 @@ function Diagnostic({ icon: Icon, label, value, sub, title }: {
   )
 }
 
+const emptyMpesa: MpesaCredentials = {
+  environment: 'sandbox',
+  consumerKey: '',
+  consumerSecret: '',
+  businessShortcode: '',
+  passkey: '',
+  callbackUrl: '',
+}
+
+const mpesaFields: readonly {
+  key: Exclude<keyof MpesaCredentials, 'environment'>
+  label: string
+  placeholder: string
+  secret?: boolean
+  hint?: string
+}[] = [
+  { key: 'consumerKey', label: 'Consumer key', placeholder: 'Daraja consumer key', hint: 'From your Daraja app credentials' },
+  { key: 'consumerSecret', label: 'Consumer secret', placeholder: 'Daraja consumer secret', secret: true },
+  { key: 'businessShortcode', label: 'Business shortcode', placeholder: '174379', hint: 'Paybill or till number' },
+  { key: 'passkey', label: 'M-Pesa passkey', placeholder: 'STK push passkey', secret: true, hint: 'Generated for your shortcode' },
+  { key: 'callbackUrl', label: 'STK callback URL', placeholder: 'https://example.com/mpesa/callback', hint: 'Public HTTPS URL Safaricom posts the result to' },
+]
+
+function MpesaSettingsCard({ credentials, onSave }: {
+  credentials: MpesaCredentials | null
+  onSave: (value: MpesaCredentials) => Promise<void>
+}) {
+  const [form, setForm] = useState<MpesaCredentials>(() => credentials ?? emptyMpesa)
+  const [reveal, setReveal] = useState(false)
+  const [saving, setSaving] = useState(false)
+
+  function setField<K extends keyof MpesaCredentials>(key: K, value: MpesaCredentials[K]) {
+    setForm((current) => ({ ...current, [key]: value }))
+  }
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const next: MpesaCredentials = {
+      environment: form.environment,
+      consumerKey: form.consumerKey.trim(),
+      consumerSecret: form.consumerSecret.trim(),
+      businessShortcode: form.businessShortcode.trim(),
+      passkey: form.passkey.trim(),
+      callbackUrl: form.callbackUrl.trim(),
+    }
+    const missing = (Object.keys(next) as (keyof MpesaCredentials)[]).filter((key) => !next[key].trim())
+    if (missing.length) {
+      sileo.error({
+        title: 'Complete every M-Pesa field',
+        description: `${missing.length} required ${missing.length === 1 ? 'field is' : 'fields are'} empty.`,
+        duration: 3200,
+      })
+      return
+    }
+    if (!/^\d+$/.test(next.businessShortcode)) {
+      sileo.error({ title: 'Invalid business shortcode', description: 'Use digits only, e.g. 174379.', duration: 3200 })
+      return
+    }
+    try {
+      const url = new URL(next.callbackUrl)
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('bad protocol')
+    } catch {
+      sileo.error({ title: 'Invalid callback URL', description: 'Enter a full https:// callback URL.', duration: 3200 })
+      return
+    }
+
+    setSaving(true)
+    try {
+      await onSave(next)
+      sileo.success({
+        title: 'M-Pesa credentials saved',
+        description: `${next.environment === 'sandbox' ? 'Sandbox' : 'Production'} · shortcode ${next.businessShortcode}`,
+        duration: 3200,
+      })
+    } catch (error) {
+      sileo.error({
+        title: 'Could not save M-Pesa credentials',
+        description: error instanceof Error ? error.message : 'Local storage is unavailable.',
+      })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="surface p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Smartphone size={15} className="text-emerald-600 dark:text-emerald-400" />
+          <div>
+            <div className="eyebrow">M-Pesa · Daraja</div>
+            <h2 className="mt-1 text-[15px] font-semibold tracking-[-0.02em]">API credentials</h2>
+          </div>
+        </div>
+        <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${credentials ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-amber-500/10 text-amber-600'}`}>
+          {credentials ? 'Configured' : 'Not configured'}
+        </span>
+      </div>
+
+      <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
+        Copy these from your Safaricom Daraja app. Every field is required for the Register M-Pesa prompt;
+        values stay in this terminal’s local database.
+      </p>
+
+      <form onSubmit={(event) => void submit(event)} className="mt-4 grid gap-3 md:grid-cols-2">
+        <label className="block text-[11px] font-semibold">
+          Environment <span className="text-red-500">*</span>
+          <select
+            required
+            value={form.environment}
+            onChange={(event) => setField('environment', event.target.value as MpesaCredentials['environment'])}
+            className="mt-1.5 h-9 w-full rounded-lg border border-input bg-background px-3 text-[12px] font-normal outline-none focus:border-primary/50"
+          >
+            <option value="sandbox">Sandbox</option>
+            <option value="production">Production</option>
+          </select>
+        </label>
+
+        {mpesaFields.map((field) => (
+          <label key={field.key} className="block text-[11px] font-semibold">
+            {field.label} <span className="text-red-500">*</span>
+            <span className="relative block">
+              <input
+                required
+                type={field.secret && !reveal ? 'password' : field.key === 'callbackUrl' ? 'url' : 'text'}
+                inputMode={field.key === 'businessShortcode' ? 'numeric' : undefined}
+                autoComplete="off"
+                value={form[field.key]}
+                onChange={(event) => setField(field.key, event.target.value)}
+                placeholder={field.placeholder}
+                className={`mt-1.5 h-9 w-full rounded-lg border border-input bg-background px-3 text-[12px] font-normal outline-none focus:border-primary/50 ${field.secret ? 'pr-9 font-mono' : ''}`}
+              />
+              {field.secret && (
+                <button
+                  type="button"
+                  onClick={() => setReveal((value) => !value)}
+                  aria-label={reveal ? 'Hide secrets' : 'Reveal secrets'}
+                  className="absolute right-2 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  style={{ marginTop: 3 }}
+                >
+                  {reveal ? <EyeOff size={13} /> : <Eye size={13} />}
+                </button>
+              )}
+            </span>
+            {field.hint && <span className="mt-1 block text-[10px] font-normal text-muted-foreground">{field.hint}</span>}
+          </label>
+        ))}
+
+        <div className="flex items-end justify-between gap-3 md:col-span-2">
+          <p className="text-[10px] text-muted-foreground">
+            Required: consumer key, consumer secret, business shortcode, passkey and callback URL.
+          </p>
+          <button
+            type="submit"
+            disabled={saving}
+            className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl bg-primary px-3 text-[12px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+          >
+            <Save size={13} /> {saving ? 'Saving…' : 'Save credentials'}
+          </button>
+        </div>
+      </form>
+    </div>
+  )
+}
+
 export function SettingsView({
   info,
   source,
@@ -72,20 +254,40 @@ export function SettingsView({
   processSource,
   dbPath,
   dark,
+  currency,
+  onCurrencyChange,
   autoPrint,
   onAutoPrintChange,
   onToggleTheme,
   onRefresh,
   onOpenDocs,
   onReset,
+  mpesaCredentials,
+  onSaveMpesa,
 }: SettingsViewProps) {
   const [store, setStore] = useState({
     name: 'Meridian Market Street',
     address: '218 Valencia St, San Francisco',
-    currency: 'USD',
     tax: '8.25',
   })
   const [prefs, setPrefs] = useState({ sounds: true, lowStock: true, receipts: true })
+
+  const handleCurrency = async (option: ComboboxOption | null) => {
+    if (!option) return
+    try {
+      await onCurrencyChange(option.value)
+      sileo.success({
+        title: `Display currency: ${option.value}`,
+        description: `Prices and receipts now use ${currencySymbol()} and ${option.value}.`,
+        duration: 1800,
+      })
+    } catch (error) {
+      sileo.error({
+        title: 'Could not save currency',
+        description: error instanceof Error ? error.message : 'Local storage is unavailable.',
+      })
+    }
+  }
 
   const setPref = (key: keyof typeof prefs, value: boolean) =>
     setPrefs((current) => ({ ...current, [key]: value }))
@@ -118,16 +320,22 @@ export function SettingsView({
                 />
               </label>
               <div className="grid grid-cols-2 gap-3">
-                <label className="block text-[11px] font-semibold">
-                  Currency
-                  <select
-                    value={store.currency}
-                    onChange={(event) => setStore({ ...store, currency: event.target.value })}
-                    className="mt-1.5 h-9 w-full rounded-lg border border-input bg-background px-3 text-[12px] font-normal"
-                  >
-                    {['USD', 'EUR', 'GBP', 'CAD'].map((item) => <option key={item}>{item}</option>)}
-                  </select>
-                </label>
+                <div>
+                  <div className="mb-1.5 text-[11px] font-semibold">Currency</div>
+                  <Combobox
+                    label="Display currency"
+                    placeholder="Search all currencies"
+                    options={currencyOptions}
+                    value={currencyOption(currency)}
+                    onValueChange={(option) => void handleCurrency(option)}
+                    variant="field"
+                    width={360}
+                    className="w-full"
+                  />
+                  <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
+                    {CURRENCIES.length} ISO currencies · prices and receipts use {currencySymbol()}
+                  </p>
+                </div>
                 <label className="block text-[11px] font-semibold">
                   Tax rate (%)
                   <input
@@ -139,7 +347,7 @@ export function SettingsView({
               </div>
             </div>
             <p className="mt-4 text-[10px] text-muted-foreground">
-              Profile fields are preview-only; the catalog, customers and orders save locally.
+              Currency, catalog, customers and orders save locally; the other profile fields are preview-only.
             </p>
           </div>
 
@@ -188,6 +396,12 @@ export function SettingsView({
             </div>
           </div>
         </div>
+
+        <MpesaSettingsCard
+          key={JSON.stringify(mpesaCredentials)}
+          credentials={mpesaCredentials}
+          onSave={onSaveMpesa}
+        />
 
         <div className="surface overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">

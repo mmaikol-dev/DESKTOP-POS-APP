@@ -1,10 +1,9 @@
-export const currency = (value: number, maximumFractionDigits = 2) =>
-  new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits,
-    minimumFractionDigits: maximumFractionDigits,
-  }).format(value)
+import { currencyFormatter } from '@/lib/currency'
+
+export { currencyFormat, currencySymbol, useDisplayCurrency } from '@/lib/currency'
+
+export const currency = (value: number, maximumFractionDigits?: number) =>
+  currencyFormatter(maximumFractionDigits).format(value)
 
 export const money0 = (value: number) => currency(value, 0)
 

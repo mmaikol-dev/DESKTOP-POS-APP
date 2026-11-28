@@ -209,7 +209,11 @@ pub fn run() {
             open_link,
             db::load_state,
             db::save_state,
-            db::database_location
+            db::database_location,
+            db::load_mpesa_credentials,
+            db::save_mpesa_credentials,
+            db::load_display_currency,
+            db::save_display_currency
         ])
         .run(tauri::generate_context!())
         .expect("error while running Meridian POS");

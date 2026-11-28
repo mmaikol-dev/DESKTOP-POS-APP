@@ -132,6 +132,7 @@ const ReceiptPrinter = { Header, Machine, Output, Paper, Root, Screen, Status }
 function tenderLabel(tender: Order['tender']) {
   if (tender === 'card') return 'Visa •••• 4242'
   if (tender === 'wallet') return 'Wallet •••• 7781'
+  if (tender === 'mpesa') return 'M-Pesa STK push'
   return 'Cash drawer'
 }
 
@@ -254,6 +255,14 @@ export function ReceiptPrinterPanel({
                   <dt className="text-[10px] uppercase tracking-[0.08em]">Total paid</dt>
                   <dd className="num text-[15px] tracking-[-0.04em]">{currency(order.total)}</dd>
                 </div>
+                {order.tender === 'cash' && order.cashTendered != null && (
+                  <>
+                    <div className="flex justify-between gap-4"><dt className="opacity-55">Cash received</dt><dd className="num">{currency(order.cashTendered)}</dd></div>
+                    {(order.changeDue ?? 0) > 0 && (
+                      <div className="flex justify-between gap-4 text-emerald-700 dark:text-emerald-300"><dt>Change due</dt><dd className="num font-bold">{currency(order.changeDue ?? 0)}</dd></div>
+                    )}
+                  </>
+                )}
               </dl>
 
               <div className="my-4 border-t border-dashed border-current/20" />

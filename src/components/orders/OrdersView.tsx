@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Banknote, CreditCard, Printer, QrCode, ReceiptText } from 'lucide-react'
+import { Banknote, CreditCard, Printer, QrCode, ReceiptText, Smartphone } from 'lucide-react'
 import { DataTable, type DataTableAction, type DataTableColumn } from '@/components/data-table'
 import { ReceiptPrinterPanel } from '@/components/receipt-printer'
 import { NumberRoll } from '@/components/number-roll'
 import { sileo } from 'sileo'
-import { currency, shortTime } from '@/lib/format'
+import { currency, currencyFormat, shortTime } from '@/lib/format'
 import type { Order, Tender } from '@/lib/types'
 
 type Filter = 'All' | Order['status']
@@ -13,6 +13,7 @@ const tenderIcon: Record<Tender, typeof CreditCard> = {
   card: CreditCard,
   cash: Banknote,
   wallet: QrCode,
+  mpesa: Smartphone,
 }
 
 const columns: DataTableColumn<Order>[] = [
@@ -39,7 +40,7 @@ const columns: DataTableColumn<Order>[] = [
     value: (row) => row.total,
     card: 'trailing',
     cell: (row) => (
-      <NumberRoll value={row.total} format={{ style: 'currency', currency: 'USD' }} className="font-medium" />
+      <NumberRoll value={row.total} format={currencyFormat()} className="font-medium" />
     ),
   },
   {

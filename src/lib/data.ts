@@ -1,39 +1,87 @@
 import {
   Apple,
+  Beef,
+  BookOpen,
   CakeSlice,
+  Car,
   Coffee,
   Cookie,
   Croissant,
   CupSoda,
+  Dog,
+  Dumbbell,
+  Fish,
+  Flower2,
   Gift,
+  GlassWater,
   Headphones,
+  Home,
+  IceCreamBowl,
+  Leaf,
   Milk,
   Package,
+  Palette,
+  PawPrint,
+  Pizza,
+  Salad,
   Sandwich,
   Shirt,
+  ShoppingBag,
+  Smartphone,
   Soup,
+  Sparkles,
+  Store,
+  Tag,
+  UtensilsCrossed,
+  Wine,
+  Wrench,
+  Zap,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { ComboDay } from '@/components/combo-chart'
 import type { DonutSlice } from '@/components/donut-chart'
 import type { MetricChannel, MetricFeedRow, MetricPeriod } from '@/components/metric-bento'
-import type { Customer, Order, Product } from '@/lib/types'
+import type { CategoryRecord, Customer, Order, Product } from '@/lib/types'
 
-/** Stable keys for product icons so they can be stored as text in SQLite. */
+/** Stable keys for product and category icons so they can be stored as text in SQLite. */
 const productIcons: Record<string, LucideIcon> = {
   Apple,
+  Beef,
+  BookOpen,
   CakeSlice,
+  Car,
   Coffee,
   Cookie,
   Croissant,
   CupSoda,
+  Dog,
+  Dumbbell,
+  Fish,
+  Flower2,
   Gift,
+  GlassWater,
   Headphones,
+  Home,
+  IceCreamBowl,
+  Leaf,
   Milk,
   Package,
+  Palette,
+  PawPrint,
+  Pizza,
+  Salad,
   Sandwich,
   Shirt,
+  ShoppingBag,
+  Smartphone,
   Soup,
+  Sparkles,
+  Store,
+  Tag,
+  UtensilsCrossed,
+  Wine,
+  Wrench,
+  Zap,
 }
 
 export function productIcon(key: string): LucideIcon {
@@ -42,6 +90,31 @@ export function productIcon(key: string): LucideIcon {
 
 export function productIconKey(icon: LucideIcon): string {
   return Object.entries(productIcons).find(([, value]) => value === icon)?.[0] ?? 'Package'
+}
+
+export interface IconChoice {
+  key: string
+  label: string
+  icon: LucideIcon
+}
+
+/** Every icon offered when creating a category. */
+export const PRODUCT_ICONS: readonly IconChoice[] = Object.entries(productIcons).map(
+  ([key, icon]) => ({
+    key,
+    label: key.replace(/([a-z])([A-Z])/g, '$1 $2'),
+    icon,
+  }),
+)
+
+export function seedCategories(): CategoryRecord[] {
+  return [
+    { name: 'Coffee', icon: 'Coffee' },
+    { name: 'Bakery', icon: 'Croissant' },
+    { name: 'Cold bar', icon: 'CupSoda' },
+    { name: 'Kitchen', icon: 'Sandwich' },
+    { name: 'Retail', icon: 'ShoppingBag' },
+  ]
 }
 
 export const products: Product[] = [

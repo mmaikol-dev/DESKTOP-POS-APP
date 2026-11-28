@@ -9,7 +9,13 @@ export type ViewId =
   | 'insights'
   | 'settings'
 
-export type Category = 'Coffee' | 'Bakery' | 'Cold bar' | 'Kitchen' | 'Retail'
+export type Category = string
+
+/** A user-managed category and the icon used wherever it appears. */
+export interface CategoryRecord {
+  name: string
+  icon: string
+}
 
 export interface Product {
   id: string
@@ -22,6 +28,8 @@ export interface Product {
   icon: LucideIcon
   tone: string
   tag?: string
+  /** Optional compressed image data URL; overrides the icon tile when present. */
+  image?: string
 }
 
 export interface CartLine {
@@ -30,7 +38,17 @@ export interface CartLine {
   note?: string
 }
 
-export type Tender = 'card' | 'cash' | 'wallet'
+export type Tender = 'card' | 'cash' | 'wallet' | 'mpesa'
+
+/** Daraja app values required to send an M-Pesa STK push. */
+export interface MpesaCredentials {
+  environment: 'sandbox' | 'production'
+  consumerKey: string
+  consumerSecret: string
+  businessShortcode: string
+  passkey: string
+  callbackUrl: string
+}
 
 export interface Customer {
   id: string
@@ -60,6 +78,8 @@ export interface Order {
   tax: number
   total: number
   tender: Tender
+  cashTendered?: number
+  changeDue?: number
   status: 'Completed' | 'Refunded' | 'Voided'
   createdAt: string
   cashier: string

@@ -24,6 +24,7 @@
 
 import * as React from "react";
 import { Check, Copy, RotateCcw } from "lucide-react";
+import { currencyFormat } from "@/lib/format";
 import { NumberRoll } from "./number-roll";
 import { EASE_OUT, INTERACTION_FOCUS, INTERACTION_PRESS } from "./ui-interaction-motion";
 import { playSound } from "./ui-sounds";
@@ -55,7 +56,6 @@ export interface PayButtonProps {
   className?: string;
 }
 
-const USD: Intl.NumberFormatOptions = { style: "currency", currency: "USD" };
 const MIN_PENDING = 700; // the line goes round at least this long, so "paying" is seen
 const LAP = 1400; // one lap of the line, ms
 const TUCK = 14; // how far the receipt's top sits behind the button
@@ -100,7 +100,7 @@ export function PayButton({
   amount,
   method,
   onPay,
-  format = USD,
+  format = currencyFormat(),
   locales,
   labels,
   disabled = false,

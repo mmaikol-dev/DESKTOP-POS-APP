@@ -28,9 +28,19 @@ import { RegisterView } from '@/components/register/RegisterView'
 import { SettingsView } from '@/components/settings/SettingsView'
 import { sileo, Toaster } from 'sileo'
 import { useProcesses, useTelemetry } from '@/hooks/useTelemetry'
-import { databaseLocation, demoSession, loadSession, saveSession } from '@/lib/persistence'
+import { setDisplayCurrency, useDisplayCurrency } from '@/lib/currency'
+import {
+  databaseLocation,
+  demoSession,
+  loadDisplayCurrency,
+  loadMpesaCredentials,
+  loadSession,
+  saveDisplayCurrency,
+  saveMpesaCredentials,
+  saveSession,
+} from '@/lib/persistence'
 import { isTauriApp, openLink } from '@/lib/tauri'
-import type { CartLine, Customer, Order, Product, ViewId } from '@/lib/types'
+import type { CartLine, Customer, MpesaCredentials, Order, Product, ViewId } from '@/lib/types'
 
 export default function App() {
   const [view, setView] = useState<ViewId>('register')
@@ -41,6 +51,8 @@ export default function App() {
   const [orderList, setOrderList] = useState<Order[]>(() => demoSession().orders)
   const [hydrated, setHydrated] = useState(false)
   const [dbPath, setDbPath] = useState('Loading…')
+  const [mpesaCredentials, setMpesaCredentials] = useState<MpesaCredentials | null>(null)
+  const currency = useDisplayCurrency()
 
   const telemetry = useTelemetry()
   const processes = useProcesses()
@@ -52,12 +64,19 @@ export default function App() {
   useEffect(() => {
     let active = true
     void (async () => {
-      const [session, path] = await Promise.all([loadSession(), databaseLocation()])
+      const [session, path, credentials, savedCurrency] = await Promise.all([
+        loadSession(),
+        databaseLocation(),
+        loadMpesaCredentials(),
+        loadDisplayCurrency(),
+      ])
       if (!active) return
       setProducts(session.products)
       setCustomerList(session.customers)
       setOrderList(session.orders)
       setDbPath(path)
+      setMpesaCredentials(credentials)
+      setDisplayCurrency(savedCurrency)
       setHydrated(true)
     })()
     return () => {
@@ -70,9 +89,12 @@ export default function App() {
     const timer = window.setTimeout(() => {
       void saveSession({ products, customers: customerList, orders: orderList }).catch((error: unknown) => {
         console.error('Could not save the Meridian session', error)
+        const detail = error instanceof Error && error.message
+          ? error.message
+          : 'Local persistence is unavailable in this session.'
         sileo.error({
           title: 'Could not save changes',
-          description: 'Local persistence is unavailable in this session.',
+          description: detail,
         })
       })
     }, 250)
@@ -95,6 +117,16 @@ export default function App() {
         return used ? { ...product, stock: Math.max(0, product.stock - used.quantity) } : product
       }),
     )
+  }, [])
+
+  const handleSaveMpesa = useCallback(async (credentials: MpesaCredentials) => {
+    await saveMpesaCredentials(credentials)
+    setMpesaCredentials(credentials)
+  }, [])
+
+  const handleCurrencyChange = useCallback(async (code: string) => {
+    await saveDisplayCurrency(code)
+    setDisplayCurrency(code)
   }, [])
 
   const handleOpenDocs = useCallback(async () => {
@@ -193,6 +225,7 @@ export default function App() {
               telemetry={telemetry.info}
               source={telemetry.source}
               autoPrint={autoPrint}
+              mpesaCredentials={mpesaCredentials}
               onComplete={handleComplete}
             />
           )}
@@ -234,12 +267,16 @@ export default function App() {
               processSource={processes.source}
               dbPath={dbPath}
               dark={dark}
+              currency={currency}
+              onCurrencyChange={handleCurrencyChange}
               autoPrint={autoPrint}
               onAutoPrintChange={setAutoPrint}
               onToggleTheme={() => setDark((value) => !value)}
               onRefresh={() => void telemetry.refresh()}
               onOpenDocs={() => void handleOpenDocs()}
               onReset={handleReset}
+              mpesaCredentials={mpesaCredentials}
+              onSaveMpesa={handleSaveMpesa}
             />
           )}
         </main>
